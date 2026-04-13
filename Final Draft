@@ -1,0 +1,222 @@
+import json
+#json stores and remembers data between entries#
+import os
+#Loads pythons operating system (allows you to interact with file system)
+from datetime import datetime
+
+income = []
+expenses = []
+budget_limit = 0
+category_budgets = {}
+savings_goal = 0
+
+
+# float inputs#
+def safe_float(prompt):
+    while True:
+        try:
+            return float(input(prompt))
+        #find specific exception to help prevent bugs#
+        except ValueError:
+            print("Invalid number. Try again.")
+
+# main features#
+def set_budget():
+    global budget_limit
+    budget_limit = safe_float("Enter your total budget: ")
+    print("Budget set!\n")
+
+def set_savings_goal():
+    global savings_goal
+    savings_goal = safe_float("Enter your savings goal: ")
+    print("Savings goal set!\n")
+
+def add_income():
+    category = input("Income source: ")
+    amount = safe_float("Enter income amount: ")
+    date = datetime.now().strftime("%Y-%m-%d")
+    income.append((category, amount, date))
+    print("Income added!\n")
+
+def add_expense():
+    category = input("Main category (Food, Bills, etc.): ")
+    subcategory = input("Subcategory (Groceries, Dining Out, etc.): ")
+    amount = safe_float("Enter expense amount: ")
+    date = datetime.now().strftime("%Y-%m-%d")
+
+    expenses.append((category, subcategory, amount, date))
+    print("Expense added!\n")
+
+    # Warning if category budget exceeded#
+    total = sum(e[2] for e in expenses if e[0] == category)
+    if category in category_budgets and total > category_budgets[category]:
+        print(f" You exceeded your {category} budget!\n")
+
+def set_category_budget():
+    category = input("Category: ")
+    limit = safe_float("Set budget for this category: ")
+    category_budgets[category] = limit
+    print("Category budget set!\n")
+
+# budget reports#
+def show_summary():
+    total_income = sum(item[1] for item in income)
+    total_expenses = sum(item[2] for item in expenses)
+
+    print("\n--- Summary ---")
+    print("Total Income:", total_income)
+    print("Total Expenses:", total_expenses)
+    print("Balance:", total_income - total_expenses)
+
+    print("\n--- Expenses by Category ---")
+    category_totals = {}
+    for category, subcategory, amount, date in expenses:
+        category_totals[category] = category_totals.get(category, 0) + amount
+
+    for category, total in category_totals.items():
+        print(f"{category}: {total}")
+
+    print()
+
+def show_remaining_budget():
+    total_expenses = sum(item[2] for item in expenses)
+    remaining = budget_limit - total_expenses
+    print("Remaining budget:", remaining, "\n")
+
+def monthly_summary():
+    month = int(input("Enter month (1-12): "))
+    total = 0
+
+    for category, subcategory, amount, date in expenses:
+        if int(date.split("-")[1]) == month:
+            total += amount
+
+    print("Total expenses for month:", total, "\n")
+
+def search_expenses():
+    keyword = input("Search category: ").lower()
+
+    print("\n--- Results ---")
+    for category, subcategory, amount, date in expenses:
+        if keyword in category.lower() or keyword in subcategory.lower():
+            print(category, "-", subcategory, ":", amount, "|", date)
+    print()
+
+def show_all_transactions():
+    print("\n--- Income ---")
+    for i in income:
+        print(i)
+
+    print("\n--- Expenses ---")
+    for e in expenses:
+        print(e)
+    print()
+
+def check_goal():
+    total_income = sum(item[1] for item in income)
+    total_expenses = sum(item[2] for item in expenses)
+    savings = total_income - total_expenses
+
+    if savings >= savings_goal:
+        print("Goal reached!\n")
+    else:
+        print("Still need:", savings_goal - savings, "\n")
+
+# ---------- Save / Load ----------
+def save_data():
+    data = {
+        "income": income,
+        "expenses": expenses,
+        "budget_limit": budget_limit,
+        "category_budgets": category_budgets,
+        "savings_goal": savings_goal
+    }
+    with open("budget.json", "w") as f:
+        json.dump(data, f)
+    print("Data saved!\n")
+
+def load_data():
+    global income, expenses, budget_limit, category_budgets, savings_goal
+    try:
+        with open("budget.json", "r") as f:
+            data = json.load(f)
+            income = data.get("income", [])
+            expenses = data.get("expenses", [])
+            budget_limit = data.get("budget_limit", 0)
+            category_budgets = data.get("category_budgets", {})
+            savings_goal = data.get("savings_goal", 0)
+        print("Data loaded!\n")
+    #find specific exception to help prevent bugs#
+    except FileNotFoundError:
+        print("No saved data found.\n")
+
+def delete_saved_data():
+    confirm = input("Are you sure you want to delete all saved data? (yes/no): ").lower()
+
+    if confirm == "yes":
+        if os.path.exists("budget.json"):
+            os.remove("budget.json")
+            print("Saved data deleted.\n")
+        else:
+            print("No saved file found.\n")
+    else:
+        print("Deletion canceled.\n")
+# ---------- Menu ----------
+def menu():
+    print("1. Add Income")
+    print("2. Set Total Budget")
+    print("3. Add Expense")
+    print("4. Show Summary")
+    print("5. Show Remaining Budget")
+    print("6. Set Category Budget")
+    print("7. Search Expenses")
+    print("8. Monthly Summary")
+    print("9. Save Data")
+    print("10. Load Data")
+    print("11. Show All Transactions")
+    print("12. Set Savings Goal")
+    print("13. Check Savings Goal")
+    print("14. Exit")
+    print("15. Delete all data")
+
+# ---------- Main Loop ----------
+load_data()
+
+while True:
+    menu()
+    choice = input("Choose an option: ")
+
+    if choice == "1":
+        add_income()
+    elif choice == "2":
+        set_budget()
+    elif choice == "3":
+        add_expense()
+    elif choice == "4":
+        show_summary()
+    elif choice == "5":
+        show_remaining_budget()
+    elif choice == "6":
+        set_category_budget()
+    elif choice == "7":
+        search_expenses()
+    elif choice == "8":
+        monthly_summary()
+    elif choice == "9":
+        save_data()
+    elif choice == "10":
+        load_data()
+    elif choice == "11":
+        show_all_transactions()
+    elif choice == "12":
+        set_savings_goal()
+    elif choice == "13":
+        check_goal()
+    elif choice == "14":
+        print("Goodbye!")
+        break
+    elif choice == "15":
+        delete_saved_data()
+
+    else:
+        print("Invalid choice\n")
